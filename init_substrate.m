@@ -1,10 +1,12 @@
 
-%% Temperature-dependent substrate model
 
 % Temperature in Celsius
 if ~exist('T_C','var')
     T_C = 25;
 end
+
+% wave form (in hz)
+wave_freq = 4.3e9;
 
 % Physical constants
 c = 299792458;          % Speed of light (m/s)
@@ -14,7 +16,7 @@ eta0 = 376.7303;        % Free-space impedance (Ohm)
 h = 3e-3;               % Thickness (3 mm)
 eps_r_ref = 2.65;       % Example relative permittivity at 25 C
 T_ref = 25;             % Reference temperature (C)
-alpha_eps = 0;         % Replace with material coefficient (1/C)
+alpha_eps = 0.001;         % Replace with material coefficient (1/C)
 
 % Temperature-dependent dielectric constant
 eps_r_T = eps_r_ref * ...
