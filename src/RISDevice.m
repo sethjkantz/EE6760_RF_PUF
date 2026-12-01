@@ -1,8 +1,9 @@
 function y = RISDevice(x,states,a1,a3)
     % x - input 2 tone signal, states - 4 RIS elements
     % a1 - linear coeff, a3 - 4 element specific nonlinear coefficients
-    numElements = length(states);
 
+    % set length and initial startup
+    numElements = length(states);
     y = zeros(size(x));
 
     for n = 1:numElements
