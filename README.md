@@ -12,7 +12,7 @@ analyze_generated_ris_data.m will require you to update the path to include the 
 ### Structure
 - main.mlx - Main file for generating 100 unique cells
 - analyze_generated_ris_data.m - noise and analysis of generated cells
-- src/Z_sub.m - calculated temperature and freq dependent impedance for substrate
+- src/substrate_impedance.m - calculated temperature and freq dependent impedance for substrate
 - src/R_on.m - calculates pin diode forward resistance based on temp and I_f
 - RIS_ON.slx - on circuit / simscape file
 - RIS_OFF.slx - off circuit / simscape file
