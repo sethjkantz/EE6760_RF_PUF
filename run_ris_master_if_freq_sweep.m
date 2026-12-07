@@ -6,10 +6,10 @@
 % thickness (+/-1%). Coff (+/-5%) affects OFF; RonScale (+/-5%) affects ON.
 %
 % REQUIRES (same folder or MATLAB path):
-%   substrate_impedance.m
-%   diode_on_resistance.m
-%   RIS_Off_State.slx
-%   RIS_On_State.slx
+%   substrate_impedance.m (in src)
+%   diode_on_resistance.m (in src)
+%   RIS_Off_State.slx (in same loc)
+%   RIS_On_State.slx (in same loc)
 %
 % EXPECTED BLOCK PARAMETERS (numeric variables, with SI units):
 % RIS_Off_State: Cgap_cell [F], Coff_cell [F], Loff_cell [H],
