@@ -1,7 +1,7 @@
-%% run_ris_master.m
-% Random variations experiment: ten RIS cells with fixed manufacturing offsets.
+%% run_ris_master_if_freq_sweep.m
+% Random variations experiment: Ncells RIS cells with fixed manufacturing offsets.
 % Test each at -55, -15, 25, 65 and 100 deg C in OFF and in ON at
-% 0.2, 10 and 100 mA. Compare all 45 cell pairs using complex reflection.
+% 0.2, 10 and 100 mA. Compare all cell pairs using complex reflection.
 % Both states share Cgap and Lpin (+/-5%), permittivity (+/-2%) and
 % thickness (+/-1%). Coff (+/-5%) affects OFF; RonScale (+/-5%) affects ON.
 %
@@ -88,7 +88,19 @@ cellParams = table( ...
 
 % Because the two circuit states are evaluated on the SAME row of
 % cellParams, they share the exact same Cgap, Lpin, epsRef and thickness.
-writetable(cellParams,'ris_master_cell_parameters.csv');
+modeName = 'analytical';
+if runSimscape
+    modeName = 'simscape';
+end
+runName = sprintf('%dcells_%s_%s',Ncells,modeName,datestr(now,'yyyymmdd_HHMMSS_FFF'));
+runDir = fullfile(fileparts(mfilename('fullpath')),'ris_runs',runName);
+[ok,msg,msgID] = mkdir(runDir);
+assert(ok && isempty(msgID),'Could not create a fresh output folder %s: %s',runDir,msg);
+fprintf('Run folder: %s\n',runDir);
+paramsFile = fullfile(runDir,'ris_master_cell_parameters.csv');
+writetable(cellParams,paramsFile);
+savedParams = readtable(paramsFile);
+assert(isequal(savedParams.Cell,(1:Ncells)'), 'Parameter CSV cell IDs are incomplete.');
 
 %% 3) PREPARE MODELS AND RESULTS
 if runSimscape
@@ -190,6 +202,10 @@ for jf = 1:nF
             end
         end
     end
+    % Preserve completed frequency bands if a later simulation fails.
+    save(fullfile(runDir,sprintf('through_band_%02d.mat',jf)), ...
+        'jf','frequency_Hz','Tlist','IFlist_mA','cellParams','runSimscape', ...
+        'ZinTheory','GammaTheory','ZinMeasured','GammaMeasured','RonUsed','epsUsed');
 end
 
 %% 5) REFLECTED E-FIELD AMPLITUDE AND PHASE
@@ -260,6 +276,23 @@ for jf = 1:nF
     end
 end
 
+% Publish the CSV only after checking every saved challenge against the grid.
+pendingFile = fullfile(runDir,'ris_master_results.pending.csv');
+resultsFile = fullfile(runDir,'ris_master_results.csv');
+writetable(results,pendingFile);
+saved = readtable(pendingFile);
+[qGrid,tGrid,dGrid,fGrid] = ndgrid(1:nConditions,1:nT,1:Ncells,1:nF);
+wantedCurrent = reshape(conditionCurrent(qGrid(:)),[],1);
+wantedState = repmat("ON",numel(qGrid),1);
+wantedState(qGrid(:)==1) = "OFF";
+assert(isequal(saved.Cell,dGrid(:)) && ...
+    isequal(saved.Frequency_Hz,reshape(frequency_Hz(fGrid(:)),[],1)) && ...
+    isequal(saved.Temperature_C,reshape(Tlist(tGrid(:)),[],1)) && ...
+    isequaln(saved.IF_mA,wantedCurrent) && isequal(string(saved.State),wantedState), ...
+    'Saved CSV does not match the expected cell and challenge grid: %s',pendingFile);
+movefile(pendingFile,resultsFile);
+fprintf('Verified %d cells and %d rows in %s\n',Ncells,height(saved),resultsFile);
+
 % Each fingerprint contains one complex Gamma per temperature, condition and frequency.
 % RMS distance combines amplitude and circular phase information.
 assert(all(isfinite(Gamma(:))), 'Nonfinite reflection coefficient in fingerprint.');
@@ -279,9 +312,8 @@ disp('Closest pair across the full sweep:');
 disp(pairDistances(1,:));
 fprintf('A repeat-read RMS error below %.6g guarantees nearest-template separation for exact templates.\n', ...
     pairDistances.RMS_Gamma_Distance(1)/2);
-writetable(pairDistances,'ris_master_pair_distances.csv');
-writetable(results,'ris_master_results.csv');
-save('ris_master_results.mat', 'cellParams','results','Tlist','IFlist_mA','conditionLabels','pairDistances', ...
+writetable(pairDistances,fullfile(runDir,'ris_master_pair_distances.csv'));
+save(fullfile(runDir,'ris_master_results.mat'), 'runSimscape', 'cellParams','results','Tlist','IFlist_mA','conditionLabels','pairDistances', ...
     'frequency_Hz','alpha_eps','eta0','E_inc_peak','Zin','Gamma', ...
     'ZinTheory','GammaTheory','ZinMeasured','GammaMeasured', ...
     'RonUsed','epsUsed','Eref_phasor','Eref_amplitude_Vpm', ...
@@ -331,7 +363,7 @@ grid on; xlabel('Time (ns)'); ylabel('E field (V/m)');
 legend('Incident','OFF reflected',char(conditionLabels(1+biasExample)), 'Location','best');
 title(sprintf('Cell %d, T=%g C, %g GHz: normalized reflected waves',d0,Tlist(k0),f0/1e9));
 
-fprintf('\nSaved ris_master_cell_parameters.csv, ris_master_results.csv, ris_master_results.mat\n');
+fprintf('\nSweep outputs saved in %s\n',runDir);
 
 %% LOCAL FUNCTIONS
 function [Vph,Iph] = fundamental_phasors(vTS,iTS,f0,nCycles)
