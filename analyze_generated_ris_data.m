@@ -1,12 +1,12 @@
-%% Slides 8 and 9: simulated ON-state RIS fingerprints
-% Run this script from MATLAB. Place the corrected CSV beside this file.
-% All analysis and plotting use MATLAB. For an exact replay of the earlier
-% Monte Carlo counts, use the NumPy random stream via MATLAB's Python bridge.
-% With base MATLAB alone the same experiment runs with a different noise draw.
+% Seth Kantz and Matthew Delafield
+% Helper file for generating graphs and analysis
+% Graph Generation - simulated ON-state RIS fingerprints
+
 root = fileparts(mfilename('fullpath'));
 
-runDir = fullfile('/home/seth/Documents/Classes/EE6760/Project/EE6560_RF_PUF', ...
-    'ris_runs', '100cells_simscape_20261206_160042_075');
+% Update this filepath to point to your csv / files to read
+runDir = fullfile('/home/seth/Documents/Classes/EE6760/Project/EE6560_RF_PUF', 'ris_runs', '100cells_simscape_20261206_160042_075');
+
 csvFile = fullfile(runDir, 'ris_master_results.csv');
 assert(isfile(csvFile), 'Cannot find sweep results: %s', csvFile);
 
@@ -20,7 +20,7 @@ if ~isfolder(outDir)
     mkdir(outDir);
 end
 
-%% One row per cell, one column per matched (frequency, current, temperature)
+% One row per cell, one column per matched (frequency, current, temperature)
 R = readtable(csvFile);
 disp(csvFile);
 disp(unique(R.Cell));
@@ -45,7 +45,7 @@ assert(isscalar(target),'Target cell is missing.');
 other = find(ids~=targetID);
 fprintf('Source: %s\n%d cells, %d ON challenges per cell.\n',csvFile,nCells,nPoints);
 
-%% Slide 8: distances between complete complex fingerprints
+%distances between complete complex fingerprints
 pairs = nchoosek(1:nCells,2);
 baseline = challenges.Frequency_Hz==4.3e9 & challenges.IF_mA==10 & challenges.Temperature_C==25;
 assert(nnz(baseline)==1,'Missing the original 4.3 GHz, 10 mA, 25 deg C challenge.');
@@ -79,7 +79,7 @@ grid on;
 writetable(pairTable,fullfile(outDir,'slide8_pair_distances.csv'));
 exportgraphics(fig8,fullfile(outDir,'slide8_target_distances.png'),'Resolution',300);
 
-%% Slide 8 companion: RMS shortest angular difference, degrees
+%% RMS shortest angular difference, degrees
 % Match operating points first, wrap each phase difference, then take RMS.
 assert(all(abs(G(:))>0),'Phase is undefined for a zero reflection coefficient.');
 phaseDeltaDeg = rad2deg(angle(G(other,:).*conj(G(target,:))));
@@ -89,6 +89,7 @@ phaseTable = table(ids(other(phaseOrder)),phaseSorted, ...
     'VariableNames',{'ComparisonCell','RMS_phase_distance_deg'});
 disp(phaseTable);
 writetable(phaseTable,fullfile(outDir,'slide8_phase_distances.csv'));
+
 figPhase = figure('Name','Slide 8 - Phase distance');
 bars = bar(phaseSorted,'FaceColor','flat');
 bars.CData = repmat([0.23 0.45 0.59],numel(other),1);
@@ -99,11 +100,13 @@ title(sprintf('Phase distance from Cell %g across %d ON challenges',targetID,nPo
 grid on;
 exportgraphics(figPhase,fullfile(outDir,'slide8_phase_distances.png'),'Resolution',300);
 
-%% Slide 9: independent enrollment, calibration and test reads
-% Each read has nPoints complex observations. Sigma is the SD of EACH I/Q
-% component. The verifier sees only complex responses. Device IDs score outcomes.
+%  independent enrollment, calibration and test reads
+
+% hardcoded noise thresholds
 sigmaList = [0.00025; 0.00050; 0.00100];
 nEnroll = 30; nCal = 500; nTest = 1000;
+
+% had some issues with numpy on different computers so added as safety
 useNumPy = false;
 if tryNumPy
     try
@@ -119,12 +122,15 @@ if useNumPy
 else
     backend = "MATLAB mt19937ar";
 end
+
 fprintf('Monte Carlo generator: %s (seed %d)\n',backend,seed);
+
 nLevels = numel(sigmaList);
 tau = zeros(nLevels,1);
 targetAccepted = zeros(nLevels,1);
 acceptCounts = zeros(nLevels,nCells);
 for k = 1:nLevels
+
     % Reset so all three noise levels see the same standardized draws.
     if useNumPy
         stream = py.numpy.random.default_rng(int64(seed));
@@ -135,6 +141,7 @@ for k = 1:nLevels
     template = mean(G(target,:) + noise(nEnroll),1);
     score = @(reads) sqrt(mean(abs(reads-template).^2,2));
     cal = sort(score(G(target,:) + noise(nCal)));
+
     % Linear-interpolated empirical 95th percentile (NumPy default convention).
     pos = 1 + 0.95*(nCal-1);
     tau(k) = cal(floor(pos)) + (pos-floor(pos))*(cal(ceil(pos))-cal(floor(pos)));
@@ -146,6 +153,8 @@ for k = 1:nLevels
         acceptCounts(k,j) = nnz(impostor<=tau(k));
     end
 end
+
+
 falseAccepts = sum(acceptCounts(:,other),2);
 nOtherTrials = nTest*numel(other);
 slide9 = table(sigmaList,tau,targetAccepted,repmat(nTest,nLevels,1), ...
