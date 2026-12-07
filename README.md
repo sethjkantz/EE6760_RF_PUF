@@ -17,6 +17,8 @@ analyze_generated_ris_data.m will require you to update the path to include the 
 - RIS_ON.slx - on circuit / simscape file
 - RIS_OFF.slx - off circuit / simscape file
 
+- folders ris_runs and ris_slide_outputs contain graphs / outputted data
+
 ## references and disclosure
 
 [1] C. Herder, M. -D. Yu, F. Koushanfar and S. Devadas, "Physical Unclonable Functions and Applications: A Tutorial," in Proceedings of the IEEE, vol. 102, no. 8, pp. 1126-1141, Aug. 2014, doi: 10.1109/JPROC.2014.2320516. https://ieeexplore.ieee.org/document/6823677 
