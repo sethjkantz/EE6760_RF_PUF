@@ -25,7 +25,6 @@ analyze_generated_ris_data.m will require you to update the path to include the 
 
 [2] E. Stachura, N. Wellander, and E. Cherkaev, “Quantitative analysis of passive intermodulation and surface roughness,” Studies in Applied Mathematics, 2024, doi: https://doi.org/10.1111/sapm.12688  
 
-[3] S. Kantz, M. Delafield.  Github Repo.  https://github.com/sethjkantz/EE6760_RF_PUF 
 
 [4] E. Björnson, Ö. Özdogan, and E. G. Larsson, “Reconfigurable Intelligent Surfaces: Three Myths and Two Critical Questions,” June 05, 2020. doi: 10.1109/MCOM.001.2000407. 
 
